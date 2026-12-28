@@ -119,7 +119,7 @@ func TestSentinelDeploymentWithSentinelRedisUserRestartsSentinels(t *testing.T) 
 
 	rf = generateRF()
 	rf.Spec.Auth.SentinelSecretPath = sentinelSecret
-	rf.Spec.Auth.SentinelRedisUser = "sentinel"
+	rf.Spec.Auth.SentinelRedisUser = true
 	after := ensureSentinelDeployment(t, rf)
 
 	e := envByName(after.Spec.Template.Spec.Containers[0].Env, "SENTINEL_REDIS_USER")
@@ -182,7 +182,7 @@ func TestSentinelCredentialIsUsedForEverySentinelCall(t *testing.T) {
 	assert.NoError(t, healer.NewSentinelMonitor("1.1.1.1", "2.2.2.2", rf))
 
 	// ...until sentinelRedisUser is set: then the limited user and the sentinel password.
-	rf.Spec.Auth.SentinelRedisUser = "sentinel"
+	rf.Spec.Auth.SentinelRedisUser = true
 	mr.On("MonitorRedisWithPort", "1.1.1.1", "2.2.2.2", "6379", "2", "sentinelpw", "mymaster", "sentinelpw", "sentinel").Once().Return(nil)
 	assert.NoError(t, healer.NewSentinelMonitorWithPort("1.1.1.1", "2.2.2.2", "6379", rf))
 

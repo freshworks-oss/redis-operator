@@ -286,8 +286,8 @@ func (r *RedisFailoverHealer) sentinelMonitorAuth(rf *redisfailoverv1.RedisFailo
 	if err != nil {
 		return "", "", "", err
 	}
-	if authUser = rf.Spec.Auth.SentinelRedisUser; authUser != "" {
-		authPass = sentinelPassword
+	if rf.Spec.Auth.SentinelRedisUser {
+		authUser, authPass = redisfailoverv1.SentinelRedisUserName, sentinelPassword
 	}
 	return sentinelPassword, authUser, authPass, nil
 }

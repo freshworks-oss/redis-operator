@@ -61,9 +61,10 @@ spec:
                     type: string
                   sentinelRedisUser:
                     description: |-
-                      SentinelRedisUser is the Redis ACL user Sentinels log in to Redis as, with the same
-                      password. Empty means the default user. Requires SentinelSecretPath.
-                    type: string
+                      SentinelRedisUser makes Sentinels log in to Redis as the "sentinel" ACL user instead of the
+                      default user, with the same password. The user must already exist on every Redis node.
+                      Requires SentinelSecretPath.
+                    type: boolean
                   sentinelSecretPath:
                     description: |-
                       SentinelSecretPath names the Secret (key "password") with the password that protects the

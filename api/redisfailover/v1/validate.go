@@ -22,7 +22,7 @@ func (r *RedisFailover) Validate() error {
 		return fmt.Errorf("invalid engine %q, must be Redis, Valkey, or omitted", r.Spec.Engine)
 	}
 
-	if r.Spec.Auth.SentinelRedisUser != "" && r.Spec.Auth.SentinelSecretPath == "" {
+	if r.Spec.Auth.SentinelRedisUser && r.Spec.Auth.SentinelSecretPath == "" {
 		return errors.New("auth.sentinelRedisUser requires auth.sentinelSecretPath")
 	}
 
