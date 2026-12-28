@@ -728,7 +728,7 @@ func applySentinelAuth(rf *redisfailoverv1.RedisFailover, eng DatabaseEngineProv
 	initC := &spec.InitContainers[0]
 	initC.Env = append(initC.Env, sentinelSecretEnv(rf, sentinelPasswordEnvName))
 	initC.Command = []string{"sh", "-c", fmt.Sprintf(
-		`cp /redis/%[1]s /redis-writable/%[1]s && printf 'requirepass %%s\nsentinel sentinel-pass %%s\n' "$%[2]s" "$%[2]s" >> /redis-writable/%[1]s`,
+		`cp /redis/%[1]s /redis-writable/%[1]s && printf '\nrequirepass %%s\nsentinel sentinel-pass %%s\n' "$%[2]s" "$%[2]s" >> /redis-writable/%[1]s`,
 		sentinelConfigFileName, sentinelPasswordEnvName)}
 
 	for i := range spec.Containers {

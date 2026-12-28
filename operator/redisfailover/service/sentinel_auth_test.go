@@ -81,6 +81,7 @@ func TestSentinelDeploymentWithSentinelAuth(t *testing.T) {
 	fromSecret(envByName(initC.Env, "SENTINEL_PASSWORD"))
 	script := strings.Join(initC.Command, " ")
 	assert.Contains(t, script, "requirepass")
+	assert.Contains(t, script, `printf '\nrequirepass`, "source conf may lack a trailing newline")
 	assert.Contains(t, script, "sentinel sentinel-pass")
 	assert.Contains(t, script, `"$SENTINEL_PASSWORD"`)
 
