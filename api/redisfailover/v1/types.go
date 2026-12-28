@@ -129,15 +129,13 @@ type SentinelSettings struct {
 type AuthSettings struct {
 	SecretPath string `json:"secretPath,omitempty"`
 	// SentinelSecretPath names the Secret (key "password") with the password that protects the
-	// Sentinels' port. Empty means Sentinels accept unauthenticated clients.
+	// Sentinels' port. Empty means Sentinels accept unauthenticated clients. When set, Sentinels
+	// also log in to Redis as the "sentinel" ACL user with this password, never as "default", so
+	// that user must already exist on every Redis node.
 	SentinelSecretPath string `json:"sentinelSecretPath,omitempty"`
-	// SentinelRedisUser makes Sentinels log in to Redis as the "sentinel" ACL user instead of the
-	// default user, with the same password. The user must already exist on every Redis node.
-	// Requires SentinelSecretPath.
-	SentinelRedisUser bool `json:"sentinelRedisUser,omitempty"`
 }
 
-// SentinelRedisUserName is the Redis ACL user Sentinels log in as when auth.sentinelRedisUser is set.
+// SentinelRedisUserName is the Redis ACL user Sentinels log in as when auth.sentinelSecretPath is set.
 const SentinelRedisUserName = "sentinel"
 
 // BootstrapSettings contains settings about a potential bootstrap node

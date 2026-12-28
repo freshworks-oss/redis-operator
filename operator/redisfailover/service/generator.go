@@ -736,11 +736,6 @@ func applySentinelAuth(rf *redisfailoverv1.RedisFailover, eng DatabaseEngineProv
 		switch c.Name {
 		case "sentinel":
 			c.Env = append(c.Env, sentinelSecretEnv(rf, eng.CLIAuthEnvName()))
-			if rf.Spec.Auth.SentinelRedisUser {
-				// Not read by Sentinel: it changes the pod template, so Sentinels restart and the
-				// operator re-monitors them with auth-user.
-				c.Env = append(c.Env, corev1.EnvVar{Name: "SENTINEL_REDIS_USER", Value: redisfailoverv1.SentinelRedisUserName})
-			}
 		case sentinelExporterContainerName:
 			c.Env = append(c.Env, sentinelSecretEnv(rf, "REDIS_PASSWORD"))
 		}

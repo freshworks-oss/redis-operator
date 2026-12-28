@@ -59,16 +59,12 @@ spec:
                 properties:
                   secretPath:
                     type: string
-                  sentinelRedisUser:
-                    description: |-
-                      SentinelRedisUser makes Sentinels log in to Redis as the "sentinel" ACL user instead of the
-                      default user, with the same password. The user must already exist on every Redis node.
-                      Requires SentinelSecretPath.
-                    type: boolean
                   sentinelSecretPath:
                     description: |-
                       SentinelSecretPath names the Secret (key "password") with the password that protects the
-                      Sentinels' port. Empty means Sentinels accept unauthenticated clients.
+                      Sentinels' port. Empty means Sentinels accept unauthenticated clients. When set, Sentinels
+                      also log in to Redis as the "sentinel" ACL user with this password, never as "default", so
+                      that user must already exist on every Redis node.
                     type: string
                 type: object
               bootstrapNode:

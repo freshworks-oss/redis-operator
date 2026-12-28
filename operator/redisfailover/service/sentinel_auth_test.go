@@ -98,7 +98,6 @@ func TestSentinelDeploymentWithSentinelAuth(t *testing.T) {
 	if assert.NotNil(t, sentinel) && assert.NotNil(t, exporter) {
 		fromSecret(envByName(sentinel.Env, "REDISCLI_AUTH"))
 		fromSecret(envByName(exporter.Env, "REDIS_PASSWORD"))
-		assert.Nil(t, envByName(sentinel.Env, "SENTINEL_REDIS_USER"))
 	}
 
 	// ...and never lands in the ConfigMap.
@@ -111,23 +110,6 @@ func TestSentinelDeploymentWithSentinelAuth(t *testing.T) {
 	assert.NoError(t, client.EnsureSentinelConfigMap(rf, nil, []metav1.OwnerReference{}))
 	assert.NotContains(t, cm.Data["sentinel.conf"], "requirepass")
 	assert.NotContains(t, cm.Data["sentinel.conf"], "sentinel-pass")
-}
-
-func TestSentinelDeploymentWithSentinelRedisUserRestartsSentinels(t *testing.T) {
-	rf := generateRF()
-	rf.Spec.Auth.SentinelSecretPath = sentinelSecret
-	before := ensureSentinelDeployment(t, rf)
-
-	rf = generateRF()
-	rf.Spec.Auth.SentinelSecretPath = sentinelSecret
-	rf.Spec.Auth.SentinelRedisUser = true
-	after := ensureSentinelDeployment(t, rf)
-
-	e := envByName(after.Spec.Template.Spec.Containers[0].Env, "SENTINEL_REDIS_USER")
-	if assert.NotNil(t, e) {
-		assert.Equal(t, "sentinel", e.Value)
-	}
-	assert.NotEqual(t, before.Spec.Template.Spec.Containers[0].Env, after.Spec.Template.Spec.Containers[0].Env)
 }
 
 func TestRedisShutdownScriptAuthenticatesItsSentinelCalls(t *testing.T) {
@@ -178,12 +160,10 @@ func TestSentinelCredentialIsUsedForEverySentinelCall(t *testing.T) {
 	assert.NoError(t, healer.RestoreSentinel("1.1.1.1", rf))
 	assert.NoError(t, healer.SetSentinelCustomConfig("1.1.1.1", rf))
 
-	// Sentinels keep logging in to redis with the redis default password...
-	mr.On("MonitorRedisWithPort", "1.1.1.1", "2.2.2.2", "0", "2", "redispw", "mymaster", "sentinelpw", "").Once().Return(nil)
+	// Sentinels log in to redis as the limited "sentinel" user with the sentinel password, never
+	// as "default" with the redis password.
+	mr.On("MonitorRedisWithPort", "1.1.1.1", "2.2.2.2", "0", "2", "sentinelpw", "mymaster", "sentinelpw", "sentinel").Once().Return(nil)
 	assert.NoError(t, healer.NewSentinelMonitor("1.1.1.1", "2.2.2.2", rf))
-
-	// ...until sentinelRedisUser is set: then the limited user and the sentinel password.
-	rf.Spec.Auth.SentinelRedisUser = true
 	mr.On("MonitorRedisWithPort", "1.1.1.1", "2.2.2.2", "6379", "2", "sentinelpw", "mymaster", "sentinelpw", "sentinel").Once().Return(nil)
 	assert.NoError(t, healer.NewSentinelMonitorWithPort("1.1.1.1", "2.2.2.2", "6379", rf))
 
