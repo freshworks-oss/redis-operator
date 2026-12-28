@@ -26,7 +26,7 @@ type RedisFailoverCheck interface {
 	CheckSentinelSlavesNumberInMemory(sentinel string, rFailover *redisfailoverv1.RedisFailover) error
 	CheckSentinelQuorum(rFailover *redisfailoverv1.RedisFailover) (int, error)
 	CheckIfMasterLocalhost(rFailover *redisfailoverv1.RedisFailover) (bool, error)
-	CheckSentinelMonitor(sentinel, masterName string, monitor ...string) error
+	CheckSentinelMonitor(rFailover *redisfailoverv1.RedisFailover, sentinel, masterName string, monitor ...string) error
 	GetMasterIP(rFailover *redisfailoverv1.RedisFailover) (string, error)
 	GetNumberMasters(rFailover *redisfailoverv1.RedisFailover) (int, error)
 	GetRedisesIPs(rFailover *redisfailoverv1.RedisFailover) ([]string, error)
@@ -190,7 +190,11 @@ func (r *RedisFailoverChecker) CheckAllSlavesFromMaster(master string, rf *redis
 
 // CheckSentinelNumberInMemory controls that the provided sentinel has only the living sentinels on its memory.
 func (r *RedisFailoverChecker) CheckSentinelNumberInMemory(sentinel string, rf *redisfailoverv1.RedisFailover) error {
-	nSentinels, err := r.redisClient.GetNumberSentinelsInMemory(sentinel)
+	sentinelPassword, err := k8s.GetSentinelPassword(r.k8sService, rf)
+	if err != nil {
+		return err
+	}
+	nSentinels, err := r.redisClient.GetNumberSentinelsInMemory(sentinel, sentinelPassword)
 	if err != nil {
 		return err
 	} else if nSentinels != rf.Spec.Sentinel.Replicas {
@@ -257,9 +261,14 @@ func (r *RedisFailoverChecker) CheckSentinelQuorum(rFailover *redisfailoverv1.Re
 		return unhealthyCnt, errors.New("insufficnet sentinel to reach Quorum")
 	}
 
+	sentinelPassword, err := k8s.GetSentinelPassword(r.k8sService, rFailover)
+	if err != nil {
+		return unhealthyCnt, err
+	}
+
 	unhealthyCnt = 0
 	for _, sip := range sentinels {
-		err = r.redisClient.SentinelCheckQuorum(sip, rFailover.MasterName())
+		err = r.redisClient.SentinelCheckQuorum(sip, rFailover.MasterName(), sentinelPassword)
 		if err != nil {
 			unhealthyCnt += 1
 		} else {
@@ -276,7 +285,11 @@ func (r *RedisFailoverChecker) CheckSentinelQuorum(rFailover *redisfailoverv1.Re
 
 // CheckSentinelSlavesNumberInMemory controls that the provided sentinel has only the expected slaves number.
 func (r *RedisFailoverChecker) CheckSentinelSlavesNumberInMemory(sentinel string, rf *redisfailoverv1.RedisFailover) error {
-	nSlaves, err := r.redisClient.GetNumberSentinelSlavesInMemory(sentinel)
+	sentinelPassword, err := k8s.GetSentinelPassword(r.k8sService, rf)
+	if err != nil {
+		return err
+	}
+	nSlaves, err := r.redisClient.GetNumberSentinelSlavesInMemory(sentinel, sentinelPassword)
 	if err != nil {
 		return err
 	} else {
@@ -295,13 +308,17 @@ func (r *RedisFailoverChecker) CheckSentinelSlavesNumberInMemory(sentinel string
 }
 
 // CheckSentinelMonitor controls if the sentinels are monitoring the expected master
-func (r *RedisFailoverChecker) CheckSentinelMonitor(sentinel, masterName string, monitor ...string) error {
+func (r *RedisFailoverChecker) CheckSentinelMonitor(rf *redisfailoverv1.RedisFailover, sentinel, masterName string, monitor ...string) error {
+	sentinelPassword, err := k8s.GetSentinelPassword(r.k8sService, rf)
+	if err != nil {
+		return err
+	}
 	monitorIP := monitor[0]
 	monitorPort := ""
 	if len(monitor) > 1 {
 		monitorPort = monitor[1]
 	}
-	actualMonitorIP, actualMonitorPort, err := r.redisClient.GetSentinelMonitor(sentinel, masterName)
+	actualMonitorIP, actualMonitorPort, err := r.redisClient.GetSentinelMonitor(sentinel, masterName, sentinelPassword)
 	if err != nil {
 		return err
 	}

@@ -150,3 +150,12 @@ func TestValidate(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateSentinelRedisUserNeedsSentinelSecret(t *testing.T) {
+	rf := &RedisFailover{ObjectMeta: metav1.ObjectMeta{Name: "test"}}
+	rf.Spec.Auth.SentinelRedisUser = "sentinel"
+	assert.EqualError(t, rf.Validate(), "auth.sentinelRedisUser requires auth.sentinelSecretPath")
+
+	rf.Spec.Auth.SentinelSecretPath = "sentinel-secret"
+	assert.NoError(t, rf.Validate())
+}

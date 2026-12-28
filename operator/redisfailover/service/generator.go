@@ -260,9 +260,14 @@ func generateRedisShutdownConfigMap(rf *redisfailoverv1.RedisFailover, labels ma
 	eng := EngineFor(rf)
 	cli := eng.CLIBinary()
 	authEnv := eng.CLIAuthEnvName()
-	shutdownContent := fmt.Sprintf(`master=$(%[4]s -h ${RFS_%[1]v_SERVICE_HOST} -p ${RFS_%[1]v_SERVICE_PORT_SENTINEL} --csv SENTINEL get-master-addr-by-name %[3]v | tr ',' ' ' | tr -d '\"' |cut -d' ' -f1)
+	// The Sentinel password is only for the Sentinel calls; the redis calls below use REDIS_PASSWORD.
+	sentinelAuth := ""
+	if rf.Spec.Auth.SentinelSecretPath != "" {
+		sentinelAuth = fmt.Sprintf(`%s="${%s}" `, authEnv, sentinelPasswordEnvName)
+	}
+	shutdownContent := fmt.Sprintf(`master=$(%[6]s%[4]s -h ${RFS_%[1]v_SERVICE_HOST} -p ${RFS_%[1]v_SERVICE_PORT_SENTINEL} --csv SENTINEL get-master-addr-by-name %[3]v | tr ',' ' ' | tr -d '\"' |cut -d' ' -f1)
 if [ "$master" = "$(hostname -i)" ]; then
-%[4]s -h ${RFS_%[1]v_SERVICE_HOST} -p ${RFS_%[1]v_SERVICE_PORT_SENTINEL} SENTINEL failover %[3]v
+%[6]s%[4]s -h ${RFS_%[1]v_SERVICE_HOST} -p ${RFS_%[1]v_SERVICE_PORT_SENTINEL} SENTINEL failover %[3]v
 sleep 31
 fi
 cmd="%[4]s -p %[2]v"
@@ -270,7 +275,7 @@ if [ ! -z "${REDIS_PASSWORD}" ]; then
 	export %[5]s=${REDIS_PASSWORD}
 fi
 save_command="${cmd} save"
-eval $save_command`, rfName, port, rf.MasterName(), cli, authEnv)
+eval $save_command`, rfName, port, rf.MasterName(), cli, authEnv, sentinelAuth)
 
 	return &corev1.ConfigMap{
 		ObjectMeta: metav1.ObjectMeta{
@@ -520,6 +525,12 @@ func generateRedisStatefulSet(rf *redisfailoverv1.RedisFailover, labels map[stri
 	redisEnv := getRedisEnv(rf)
 	ss.Spec.Template.Spec.Containers[0].Env = append(ss.Spec.Template.Spec.Containers[0].Env, redisEnv...)
 
+	// Only the generated shutdown script talks to Sentinel; a custom shutdownConfigMap is left alone.
+	if rf.Spec.Auth.SentinelSecretPath != "" && rf.Spec.Redis.ShutdownConfigMap == "" {
+		ss.Spec.Template.Spec.Containers[0].Env = append(ss.Spec.Template.Spec.Containers[0].Env,
+			sentinelSecretEnv(rf, sentinelPasswordEnvName))
+	}
+
 	return ss
 }
 
@@ -686,7 +697,54 @@ func generateSentinelDeployment(rf *redisfailoverv1.RedisFailover, labels map[st
 		sd.Spec.Template.Spec.Containers = append(sd.Spec.Template.Spec.Containers, rf.Spec.Sentinel.ExtraContainers...)
 	}
 
+	if rf.Spec.Auth.SentinelSecretPath != "" {
+		applySentinelAuth(rf, eng, sd)
+	}
+
 	return sd
+}
+
+const sentinelPasswordEnvName = "SENTINEL_PASSWORD"
+
+func sentinelSecretEnv(rf *redisfailoverv1.RedisFailover, name string) corev1.EnvVar {
+	return corev1.EnvVar{
+		Name: name,
+		ValueFrom: &corev1.EnvVarSource{
+			SecretKeyRef: &corev1.SecretKeySelector{
+				LocalObjectReference: corev1.LocalObjectReference{Name: rf.Spec.Auth.SentinelSecretPath},
+				Key:                  "password",
+			},
+		},
+	}
+}
+
+// applySentinelAuth makes Sentinel require the password in auth.sentinelSecretPath, from clients and
+// from other Sentinels. The password reaches the pod only through secretKeyRef env vars and is
+// appended to the writable copy of sentinel.conf by the init container, never to the ConfigMap.
+// The probes, the exporter and kubectl-exec'd cli calls pick it up from the env.
+func applySentinelAuth(rf *redisfailoverv1.RedisFailover, eng DatabaseEngineProvider, sd *appsv1.Deployment) {
+	spec := &sd.Spec.Template.Spec
+
+	initC := &spec.InitContainers[0]
+	initC.Env = append(initC.Env, sentinelSecretEnv(rf, sentinelPasswordEnvName))
+	initC.Command = []string{"sh", "-c", fmt.Sprintf(
+		`cp /redis/%[1]s /redis-writable/%[1]s && printf 'requirepass %%s\nsentinel sentinel-pass %%s\n' "$%[2]s" "$%[2]s" >> /redis-writable/%[1]s`,
+		sentinelConfigFileName, sentinelPasswordEnvName)}
+
+	for i := range spec.Containers {
+		c := &spec.Containers[i]
+		switch c.Name {
+		case "sentinel":
+			c.Env = append(c.Env, sentinelSecretEnv(rf, eng.CLIAuthEnvName()))
+			if rf.Spec.Auth.SentinelRedisUser != "" {
+				// Not read by Sentinel: it changes the pod template, so Sentinels restart and the
+				// operator re-monitors them with auth-user.
+				c.Env = append(c.Env, corev1.EnvVar{Name: "SENTINEL_REDIS_USER", Value: rf.Spec.Auth.SentinelRedisUser})
+			}
+		case sentinelExporterContainerName:
+			c.Env = append(c.Env, sentinelSecretEnv(rf, "REDIS_PASSWORD"))
+		}
+	}
 }
 
 func generatePodDisruptionBudget(name string, namespace string, labels map[string]string, ownerRefs []metav1.OwnerReference, minAvailable intstr.IntOrString) *policyv1.PodDisruptionBudget {

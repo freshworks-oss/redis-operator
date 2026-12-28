@@ -59,6 +59,16 @@ spec:
                 properties:
                   secretPath:
                     type: string
+                  sentinelRedisUser:
+                    description: |-
+                      SentinelRedisUser is the Redis ACL user Sentinels log in to Redis as, with the same
+                      password. Empty means the default user. Requires SentinelSecretPath.
+                    type: string
+                  sentinelSecretPath:
+                    description: |-
+                      SentinelSecretPath names the Secret (key "password") with the password that protects the
+                      Sentinels' port. Empty means Sentinels accept unauthenticated clients.
+                    type: string
                 type: object
               bootstrapNode:
                 description: BootstrapSettings contains settings about a potential
