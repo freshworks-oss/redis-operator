@@ -11,13 +11,22 @@ import (
 // GetRedisPassword retreives password from kubernetes secret or, if
 // unspecified, returns a blank string
 func GetRedisPassword(s Services, rf *redisfailoverv1.RedisFailover) (string, error) {
+	return getPassword(s, rf, rf.Spec.Auth.SecretPath)
+}
 
-	if rf.Spec.Auth.SecretPath == "" {
+// GetSentinelPassword retrieves the password protecting the Sentinels' port, or a blank
+// string when auth.sentinelSecretPath is unset (Sentinels then accept unauthenticated clients).
+func GetSentinelPassword(s Services, rf *redisfailoverv1.RedisFailover) (string, error) {
+	return getPassword(s, rf, rf.Spec.Auth.SentinelSecretPath)
+}
+
+func getPassword(s Services, rf *redisfailoverv1.RedisFailover, secretPath string) (string, error) {
+	if secretPath == "" {
 		// no auth settings specified, return blank password
 		return "", nil
 	}
 
-	secret, err := s.GetSecret(rf.ObjectMeta.Namespace, rf.Spec.Auth.SecretPath)
+	secret, err := s.GetSecret(rf.ObjectMeta.Namespace, secretPath)
 	if err != nil {
 		return "", err
 	}
@@ -26,7 +35,7 @@ func GetRedisPassword(s Services, rf *redisfailoverv1.RedisFailover) (string, er
 		return string(password), nil
 	}
 
-	return "", fmt.Errorf("secret \"%s\" does not have a password field", rf.Spec.Auth.SecretPath)
+	return "", fmt.Errorf("secret \"%s\" does not have a password field", secretPath)
 }
 
 func recordMetrics(namespace string, kind string, object string, operation string, err error, metricsRecorder metrics.Recorder) {

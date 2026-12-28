@@ -9,9 +9,9 @@ type Client struct {
 	mock.Mock
 }
 
-// GetNumberSentinelSlavesInMemory provides a mock function with given fields: ip
-func (_m *Client) GetNumberSentinelSlavesInMemory(ip string) (int32, error) {
-	ret := _m.Called(ip)
+// GetNumberSentinelSlavesInMemory provides a mock function with given fields: ip, sentinelPassword
+func (_m *Client) GetNumberSentinelSlavesInMemory(ip string, sentinelPassword string) (int32, error) {
+	ret := _m.Called(ip, sentinelPassword)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetNumberSentinelSlavesInMemory")
@@ -19,17 +19,17 @@ func (_m *Client) GetNumberSentinelSlavesInMemory(ip string) (int32, error) {
 
 	var r0 int32
 	var r1 error
-	if rf, ok := ret.Get(0).(func(string) (int32, error)); ok {
-		return rf(ip)
+	if rf, ok := ret.Get(0).(func(string, string) (int32, error)); ok {
+		return rf(ip, sentinelPassword)
 	}
-	if rf, ok := ret.Get(0).(func(string) int32); ok {
-		r0 = rf(ip)
+	if rf, ok := ret.Get(0).(func(string, string) int32); ok {
+		r0 = rf(ip, sentinelPassword)
 	} else {
 		r0 = ret.Get(0).(int32)
 	}
 
-	if rf, ok := ret.Get(1).(func(string) error); ok {
-		r1 = rf(ip)
+	if rf, ok := ret.Get(1).(func(string, string) error); ok {
+		r1 = rf(ip, sentinelPassword)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -37,9 +37,9 @@ func (_m *Client) GetNumberSentinelSlavesInMemory(ip string) (int32, error) {
 	return r0, r1
 }
 
-// GetNumberSentinelsInMemory provides a mock function with given fields: ip
-func (_m *Client) GetNumberSentinelsInMemory(ip string) (int32, error) {
-	ret := _m.Called(ip)
+// GetNumberSentinelsInMemory provides a mock function with given fields: ip, sentinelPassword
+func (_m *Client) GetNumberSentinelsInMemory(ip string, sentinelPassword string) (int32, error) {
+	ret := _m.Called(ip, sentinelPassword)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetNumberSentinelsInMemory")
@@ -47,17 +47,17 @@ func (_m *Client) GetNumberSentinelsInMemory(ip string) (int32, error) {
 
 	var r0 int32
 	var r1 error
-	if rf, ok := ret.Get(0).(func(string) (int32, error)); ok {
-		return rf(ip)
+	if rf, ok := ret.Get(0).(func(string, string) (int32, error)); ok {
+		return rf(ip, sentinelPassword)
 	}
-	if rf, ok := ret.Get(0).(func(string) int32); ok {
-		r0 = rf(ip)
+	if rf, ok := ret.Get(0).(func(string, string) int32); ok {
+		r0 = rf(ip, sentinelPassword)
 	} else {
 		r0 = ret.Get(0).(int32)
 	}
 
-	if rf, ok := ret.Get(1).(func(string) error); ok {
-		r1 = rf(ip)
+	if rf, ok := ret.Get(1).(func(string, string) error); ok {
+		r1 = rf(ip, sentinelPassword)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -65,9 +65,9 @@ func (_m *Client) GetNumberSentinelsInMemory(ip string) (int32, error) {
 	return r0, r1
 }
 
-// GetSentinelMonitor provides a mock function with given fields: ip, masterName
-func (_m *Client) GetSentinelMonitor(ip string, masterName string) (string, string, error) {
-	ret := _m.Called(ip, masterName)
+// GetSentinelMonitor provides a mock function with given fields: ip, masterName, sentinelPassword
+func (_m *Client) GetSentinelMonitor(ip string, masterName string, sentinelPassword string) (string, string, error) {
+	ret := _m.Called(ip, masterName, sentinelPassword)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetSentinelMonitor")
@@ -76,23 +76,23 @@ func (_m *Client) GetSentinelMonitor(ip string, masterName string) (string, stri
 	var r0 string
 	var r1 string
 	var r2 error
-	if rf, ok := ret.Get(0).(func(string, string) (string, string, error)); ok {
-		return rf(ip, masterName)
+	if rf, ok := ret.Get(0).(func(string, string, string) (string, string, error)); ok {
+		return rf(ip, masterName, sentinelPassword)
 	}
-	if rf, ok := ret.Get(0).(func(string, string) string); ok {
-		r0 = rf(ip, masterName)
+	if rf, ok := ret.Get(0).(func(string, string, string) string); ok {
+		r0 = rf(ip, masterName, sentinelPassword)
 	} else {
 		r0 = ret.Get(0).(string)
 	}
 
-	if rf, ok := ret.Get(1).(func(string, string) string); ok {
-		r1 = rf(ip, masterName)
+	if rf, ok := ret.Get(1).(func(string, string, string) string); ok {
+		r1 = rf(ip, masterName, sentinelPassword)
 	} else {
 		r1 = ret.Get(1).(string)
 	}
 
-	if rf, ok := ret.Get(2).(func(string, string) error); ok {
-		r2 = rf(ip, masterName)
+	if rf, ok := ret.Get(2).(func(string, string, string) error); ok {
+		r2 = rf(ip, masterName, sentinelPassword)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -210,17 +210,17 @@ func (_m *Client) MakeSlaveOfWithPort(ip string, masterIP string, masterPort str
 	return r0
 }
 
-// MonitorRedis provides a mock function with given fields: ip, monitor, quorum, password, masterName
-func (_m *Client) MonitorRedis(ip string, monitor string, quorum string, password string, masterName string) error {
-	ret := _m.Called(ip, monitor, quorum, password, masterName)
+// MonitorRedis provides a mock function with given fields: ip, monitor, quorum, password, masterName, sentinelPassword, authUser
+func (_m *Client) MonitorRedis(ip string, monitor string, quorum string, password string, masterName string, sentinelPassword string, authUser string) error {
+	ret := _m.Called(ip, monitor, quorum, password, masterName, sentinelPassword, authUser)
 
 	if len(ret) == 0 {
 		panic("no return value specified for MonitorRedis")
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(string, string, string, string, string) error); ok {
-		r0 = rf(ip, monitor, quorum, password, masterName)
+	if rf, ok := ret.Get(0).(func(string, string, string, string, string, string, string) error); ok {
+		r0 = rf(ip, monitor, quorum, password, masterName, sentinelPassword, authUser)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -228,17 +228,17 @@ func (_m *Client) MonitorRedis(ip string, monitor string, quorum string, passwor
 	return r0
 }
 
-// MonitorRedisWithPort provides a mock function with given fields: ip, monitor, port, quorum, password, masterName
-func (_m *Client) MonitorRedisWithPort(ip string, monitor string, port string, quorum string, password string, masterName string) error {
-	ret := _m.Called(ip, monitor, port, quorum, password, masterName)
+// MonitorRedisWithPort provides a mock function with given fields: ip, monitor, port, quorum, password, masterName, sentinelPassword, authUser
+func (_m *Client) MonitorRedisWithPort(ip string, monitor string, port string, quorum string, password string, masterName string, sentinelPassword string, authUser string) error {
+	ret := _m.Called(ip, monitor, port, quorum, password, masterName, sentinelPassword, authUser)
 
 	if len(ret) == 0 {
 		panic("no return value specified for MonitorRedisWithPort")
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(string, string, string, string, string, string) error); ok {
-		r0 = rf(ip, monitor, port, quorum, password, masterName)
+	if rf, ok := ret.Get(0).(func(string, string, string, string, string, string, string, string) error); ok {
+		r0 = rf(ip, monitor, port, quorum, password, masterName, sentinelPassword, authUser)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -246,17 +246,17 @@ func (_m *Client) MonitorRedisWithPort(ip string, monitor string, port string, q
 	return r0
 }
 
-// ResetSentinel provides a mock function with given fields: ip
-func (_m *Client) ResetSentinel(ip string) error {
-	ret := _m.Called(ip)
+// ResetSentinel provides a mock function with given fields: ip, sentinelPassword
+func (_m *Client) ResetSentinel(ip string, sentinelPassword string) error {
+	ret := _m.Called(ip, sentinelPassword)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ResetSentinel")
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(string) error); ok {
-		r0 = rf(ip)
+	if rf, ok := ret.Get(0).(func(string, string) error); ok {
+		r0 = rf(ip, sentinelPassword)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -264,17 +264,17 @@ func (_m *Client) ResetSentinel(ip string) error {
 	return r0
 }
 
-// SentinelCheckQuorum provides a mock function with given fields: ip, masterName
-func (_m *Client) SentinelCheckQuorum(ip string, masterName string) error {
-	ret := _m.Called(ip, masterName)
+// SentinelCheckQuorum provides a mock function with given fields: ip, masterName, sentinelPassword
+func (_m *Client) SentinelCheckQuorum(ip string, masterName string, sentinelPassword string) error {
+	ret := _m.Called(ip, masterName, sentinelPassword)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SentinelCheckQuorum")
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(string, string) error); ok {
-		r0 = rf(ip, masterName)
+	if rf, ok := ret.Get(0).(func(string, string, string) error); ok {
+		r0 = rf(ip, masterName, sentinelPassword)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -300,17 +300,17 @@ func (_m *Client) SetCustomRedisConfig(ip string, port string, configs []string,
 	return r0
 }
 
-// SetCustomSentinelConfig provides a mock function with given fields: ip, masterName, configs
-func (_m *Client) SetCustomSentinelConfig(ip string, masterName string, configs []string) error {
-	ret := _m.Called(ip, masterName, configs)
+// SetCustomSentinelConfig provides a mock function with given fields: ip, masterName, sentinelPassword, configs
+func (_m *Client) SetCustomSentinelConfig(ip string, masterName string, sentinelPassword string, configs []string) error {
+	ret := _m.Called(ip, masterName, sentinelPassword, configs)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SetCustomSentinelConfig")
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(string, string, []string) error); ok {
-		r0 = rf(ip, masterName, configs)
+	if rf, ok := ret.Get(0).(func(string, string, string, []string) error); ok {
+		r0 = rf(ip, masterName, sentinelPassword, configs)
 	} else {
 		r0 = ret.Error(0)
 	}

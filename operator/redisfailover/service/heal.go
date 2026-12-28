@@ -22,7 +22,7 @@ type RedisFailoverHeal interface {
 	SetExternalMasterOnAll(masterIP string, masterPort string, rFailover *redisfailoverv1.RedisFailover) error
 	NewSentinelMonitor(ip string, monitor string, rFailover *redisfailoverv1.RedisFailover) error
 	NewSentinelMonitorWithPort(ip string, monitor string, port string, rFailover *redisfailoverv1.RedisFailover) error
-	RestoreSentinel(ip string) error
+	RestoreSentinel(ip string, rFailover *redisfailoverv1.RedisFailover) error
 	SetSentinelCustomConfig(ip string, rFailover *redisfailoverv1.RedisFailover) error
 	SetRedisCustomConfig(ip string, rFailover *redisfailoverv1.RedisFailover) error
 	DeletePod(podName string, rFailover *redisfailoverv1.RedisFailover) error
@@ -271,39 +271,59 @@ func (r *RedisFailoverHealer) SetExternalMasterOnAll(masterIP, masterPort string
 
 // NewSentinelMonitor changes the master that Sentinel has to monitor
 func (r *RedisFailoverHealer) NewSentinelMonitor(ip string, monitor string, rf *redisfailoverv1.RedisFailover) error {
-	quorum := strconv.Itoa(int(getQuorum(rf)))
+	port := getRedisPort(rf.Spec.Redis.Port)
+	return r.newSentinelMonitor(ip, monitor, port, rf)
+}
 
-	password, err := k8s.GetRedisPassword(r.k8sService, rf)
+// sentinelMonitorAuth returns what a Sentinel needs to log in to the monitored Redis (authUser and
+// authPass; authUser is empty for the default user) and the password for the Sentinel's own port.
+func (r *RedisFailoverHealer) sentinelMonitorAuth(rf *redisfailoverv1.RedisFailover) (sentinelPassword, authUser, authPass string, err error) {
+	authPass, err = k8s.GetRedisPassword(r.k8sService, rf)
+	if err != nil {
+		return "", "", "", err
+	}
+	sentinelPassword, err = k8s.GetSentinelPassword(r.k8sService, rf)
+	if err != nil {
+		return "", "", "", err
+	}
+	if rf.Spec.Auth.SentinelSecretPath != "" {
+		authUser, authPass = redisfailoverv1.SentinelRedisUserName, sentinelPassword
+	}
+	return sentinelPassword, authUser, authPass, nil
+}
+
+func (r *RedisFailoverHealer) newSentinelMonitor(ip, monitor, port string, rf *redisfailoverv1.RedisFailover) error {
+	quorum := strconv.Itoa(int(getQuorum(rf)))
+	sentinelPassword, authUser, authPass, err := r.sentinelMonitorAuth(rf)
 	if err != nil {
 		return err
 	}
-
-	port := getRedisPort(rf.Spec.Redis.Port)
-	return r.redisClient.MonitorRedisWithPort(ip, monitor, port, quorum, password, rf.MasterName())
+	return r.redisClient.MonitorRedisWithPort(ip, monitor, port, quorum, authPass, rf.MasterName(), sentinelPassword, authUser)
 }
 
 // NewSentinelMonitorWithPort changes the master that Sentinel has to monitor by the provided IP and Port
 func (r *RedisFailoverHealer) NewSentinelMonitorWithPort(ip string, monitor string, monitorPort string, rf *redisfailoverv1.RedisFailover) error {
-	quorum := strconv.Itoa(int(getQuorum(rf)))
-
-	password, err := k8s.GetRedisPassword(r.k8sService, rf)
-	if err != nil {
-		return err
-	}
-
-	return r.redisClient.MonitorRedisWithPort(ip, monitor, monitorPort, quorum, password, rf.MasterName())
+	return r.newSentinelMonitor(ip, monitor, monitorPort, rf)
 }
 
 // RestoreSentinel clear the number of sentinels on memory
-func (r *RedisFailoverHealer) RestoreSentinel(ip string) error {
+func (r *RedisFailoverHealer) RestoreSentinel(ip string, rf *redisfailoverv1.RedisFailover) error {
 	r.logger.Debugf("Restoring sentinel %s", ip)
-	return r.redisClient.ResetSentinel(ip)
+	sentinelPassword, err := k8s.GetSentinelPassword(r.k8sService, rf)
+	if err != nil {
+		return err
+	}
+	return r.redisClient.ResetSentinel(ip, sentinelPassword)
 }
 
 // SetSentinelCustomConfig will call sentinel to set the configuration given in config
 func (r *RedisFailoverHealer) SetSentinelCustomConfig(ip string, rf *redisfailoverv1.RedisFailover) error {
 	r.logger.WithField("redisfailover", rf.ObjectMeta.Name).WithField("namespace", rf.ObjectMeta.Namespace).Debugf("Setting the custom config on sentinel %s...", ip)
-	return r.redisClient.SetCustomSentinelConfig(ip, rf.MasterName(), rf.Spec.Sentinel.CustomConfig)
+	sentinelPassword, err := k8s.GetSentinelPassword(r.k8sService, rf)
+	if err != nil {
+		return err
+	}
+	return r.redisClient.SetCustomSentinelConfig(ip, rf.MasterName(), sentinelPassword, rf.Spec.Sentinel.CustomConfig)
 }
 
 // SetRedisCustomConfig will call redis to set the configuration given in config
